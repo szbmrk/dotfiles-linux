@@ -42,6 +42,7 @@ return {
 			"godot_resource",
 			"gdshader",
 			"kotlin",
+			"teal",
 		}
 
 		for _, parser in ipairs(parsers) do

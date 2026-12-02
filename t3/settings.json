@@ -49,9 +49,14 @@
   "providerInstances": {
     "claudeAgent": {
       "driver": "claudeAgent",
+      "usageAccess": "allowed",
       "config": {
         "idleCompaction": "off"
       }
+    },
+    "codex": {
+      "driver": "codex",
+      "usageAccess": "allowed"
     }
   }
 }

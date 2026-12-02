@@ -145,6 +145,11 @@ local lsp_configs = {
 			},
 		},
 	},
+	teal_ls = {
+		cmd = { "teal-language-server" },
+		filetypes = { "teal" },
+		root_markers = { "tlconfig.lua", ".git" },
+	},
 	qmlls = {
 		cmd = { vim.env.QT_BIN_DIR ~= nil and vim.fs.joinpath(vim.env.QT_BIN_DIR, "qmlls") or "qmlls" },
 		filetypes = { "qml", "qt" },
