@@ -95,6 +95,7 @@ function M.setup()
 
 			php = { "php-cs-fixer" },
 			lua = { "stylua" },
+			teal = { "cerulean" },
 			tex = { "latexindent" },
 			plaintex = { "latexindent" },
 		},
@@ -105,6 +106,11 @@ function M.setup()
 		},
 
 		formatters = {
+			cerulean = {
+				command = "ceru",
+				args = { "-" },
+				stdin = true,
+			},
 			prettier = {
 				prepend_args = prettier_args,
 			},

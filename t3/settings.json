@@ -37,7 +37,9 @@
     "model": "claude-opus-5-5"
   },
   "projectSettingsFolded": true,
+  "providerDisplayNamesMigrated": true,
   "deviceOnboardingCompleted": true,
+  "githubStarPromptDismissed": true,
   "idleCompaction": "off",
   "sidebarAutoSettleKeepPullRequests": true,
   "defaultTheme": "catppuccin-mocha-blue",
