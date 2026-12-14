@@ -40,7 +40,7 @@ Check every slice's result, screenshots included, before reporting it.
 
 When a feature is done, offer a review at the end of the final report.
 When the user asks for one in any wording or accepts, run both in parallel and report them separately:
-- **Fresh**: the `code-review` skill against the branch's merge-base.
+- **Fresh**: the review the project's quality standard prescribes, with all its passes, when it has one; otherwise the `code-review` skill against the branch's merge-base.
 - **Forked**: one forked subagent that checks the change against what the conversation settled: the user's intent and corrections, and anything agreed but not done.
 
 ## Git
