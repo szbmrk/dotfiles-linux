@@ -11,7 +11,7 @@ Set thresholds and limits from measured values.
 
 ## Environment
 
-The shell is fish, so write commands that run in fish.
+The user's shell is fish: write commands you hand to the user in fish syntax. Your own shell tool runs bash.
 Check what the target accepts before writing a command or query for it. For example, a web SQL console may run one statement at a time, and a task runner may not forward env vars.
 Before moving or renaming a file or folder, search for its old path and update what references it.
 
