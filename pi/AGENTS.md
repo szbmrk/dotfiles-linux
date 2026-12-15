@@ -45,6 +45,7 @@ When the user asks for one in any wording or accepts, run both in parallel and r
 
 ## Git
 
-The user makes every commit. Leave changes unstaged and uncommitted for them.
+Commit, push and open pull requests only when the user asks; otherwise leave changes unstaged and uncommitted for them.
+Push only a feature branch, named explicitly (`git push -u origin <branch>`), and never force-push.
 Check whether you are in a worktree or the main checkout before editing.
 To test another state of the code, use a worktree or a scratch branch; `git stash` is off-limits.
