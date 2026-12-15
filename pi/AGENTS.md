@@ -34,7 +34,12 @@ Load every skill that covers the library, tool or workflow at hand before starti
 Delegate without asking when a task splits into independent slices, such as server and native clients. Write the shared contract first (schemas, wire examples, spec text), then run one subagent per slice in parallel and send each slice's follow-ups to its own subagent.
 Scout the same way: when mapping a change means sweeping several areas, run one read-only subagent per area and keep only their conclusions (locations, constraints, surprises).
 Keep small fixes, single-file changes and lookups with a known target inline.
-Check every slice's result, screenshots included, before reporting it.
+
+Pick each subagent's model by its role, capped at the session's model:
+- **Implementers** (slice subagents) run on Opus: the contract carries the hard decisions, so they execute it.
+- **Scouts** run on Sonnet at medium effort: they locate and report.
+
+The session model writes the contract, judges what scouts found, and checks every slice's result, screenshots included, before reporting it.
 
 ## Review
 
