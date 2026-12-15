@@ -35,7 +35,8 @@ An **item** is one piece of work a teammate would recognise. List every one; a b
 - A **placeholder** in the plan (`TBD`, or an umbrella such as `analysis dev`) is replaced by the specific items found; it is never listed itself.
 - Merged by now: `:white_check_mark:`. A planned item whose branch is still unmerged keeps its own line with `:octagonal_sign:`. On an unmerged branch holding several items, the newest is `:octagonal_sign:` and the ones it was stacked on are `:white_check_mark:`.
 - A planned item with no evidence is **unverified**: leave it out of `Previous workday:` and carry it to `Today:`.
-- Noise folds into its parent item: `fix` commits on the feature they follow, stale-test fixes, merges from staging, lint and knip cleanups, review-finding fixes, dependabot merges.
+- Noise folds into its parent item: stale-test fixes, merges from staging, lint and knip cleanups, review-finding fixes, dependabot merges.
+- A **fix** for a feature folds into that feature when both were done on the same day, whether it is a commit, its own branch or its own PR: that day's goal was the feature. A fix for a feature from an earlier day, inside the window or before it, is its own item (`fix: timeline pdf overflow` on Tuesday for Monday's timeline PDF gives `analysis timeline pdf overflow fix`). Commit dates decide the day.
 - A `staging -> main` PR is the item `prod release`.
 - Wording: `<Project> - <topic>`. The topic is the user's own phrasing, which is the branch name or the PR or commit subject with its prefix stripped, keeping its verb and word order, in lowercase:
   - branch `feat/remove-company-grouping` gives `remove company grouping`
