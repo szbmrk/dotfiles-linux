@@ -54,3 +54,7 @@ Commit, push and open pull requests only when the user asks; otherwise leave cha
 Push only a feature branch, named explicitly (`git push -u origin <branch>`), and never force-push.
 Check whether you are in a worktree or the main checkout before editing.
 To test another state of the code, use a worktree or a scratch branch; `git stash` is off-limits.
+
+## Deleting files
+
+Delete only what you created, inside your workspace or a temp directory, and name each path literally. Before deleting anything else (a path outside the workspace, the repository root, `.git`, or untracked files via `git clean`), ask the user. When a deletion is blocked, don't work around it with new names or a script; report what you wanted to remove.

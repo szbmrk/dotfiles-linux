@@ -11,8 +11,6 @@
       "Bash(*drizzle-kit migrate*)",
       "Bash(*drizzle-kit push*)",
       "Bash(pnpm db:migrate*)",
-      "Bash(rm -fr *)",
-      "Bash(rm -rf *)",
       "Edit(~/.ssh/**)",
       "Read(~/.ssh/**)",
       "mcp__claude_ai_Slack__slack_add_list_comment",
@@ -62,6 +60,10 @@
           {
             "type": "command",
             "command": "python3 ~/.claude/hooks/git-push-guard.py"
+          },
+          {
+            "type": "command",
+            "command": "python3 ~/.claude/hooks/rm-guard.py"
           }
         ]
       },
