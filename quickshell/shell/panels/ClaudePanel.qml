@@ -11,6 +11,9 @@ PopupPanel {
     property int sessionResetAt: 0
     property real weeklyPercent: 0
     property int weeklyResetAt: 0
+    property bool fableAvailable: false
+    property real fablePercent: 0
+    property int fableResetAt: 0
     property bool loaded: false
     property real now: Date.now()
 
@@ -155,6 +158,14 @@ PopupPanel {
                 percent: root.weeklyPercent
                 resetAt: root.weeklyResetAt
             }
+
+            LimitCard {
+                visible: root.fableAvailable
+                title: "Weekly Fable limit"
+                icon: ""
+                percent: root.fablePercent
+                resetAt: root.fableResetAt
+            }
         }
     }
 
@@ -170,6 +181,10 @@ PopupPanel {
                     root.sessionResetAt = parseInt(parts[1]) || 0;
                     root.weeklyPercent = 100 - (parseFloat(parts[2]) || 0);
                     root.weeklyResetAt = parseInt(parts[3]) || 0;
+                    var fableUsed = parts.length >= 6 ? parseFloat(parts[4]) : -1;
+                    root.fableAvailable = fableUsed >= 0;
+                    root.fablePercent = 100 - (fableUsed || 0);
+                    root.fableResetAt = parseInt(parts[5]) || 0;
                     root.loaded = true;
                 }
             }

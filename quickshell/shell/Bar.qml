@@ -239,7 +239,7 @@ Scope {
                     panelId: "claudePanel"
                     anchor: "top-right"
                     preferredWidth: 400
-                    preferredHeight: 280
+                    preferredHeight: 375
                 }
 
                 DiskPanel {
