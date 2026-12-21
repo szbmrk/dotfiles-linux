@@ -111,6 +111,12 @@ pi/extensions/pi-permission-system/logs/
 !systemd/user/
 !systemd/user/openrgb-motherboard.service
 
+!t3/
+!t3/**
+t3/client-settings.json
+t3/settings.json
+t3/keybindings.json
+
 !tmux/
 !tmux/**
 tmux/plugins
