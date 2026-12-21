@@ -39,6 +39,8 @@ Pick each subagent's model by its role, capped at the session's model:
 - **Implementers** (slice subagents) run on Opus: the contract carries the hard decisions, so they execute it.
 - **Scouts** run on Sonnet at medium effort: they locate and report.
 
+Nothing that implements runs on Fable, because it uses up the usage allowance too fast: Fable only plans. This covers subagents, delegates and new threads alike, so name the model on every launch, since a child inherits the session's model otherwise. A session on Fable that has to write the code itself says so first.
+
 The session model writes the contract, judges what scouts found, and checks every slice's result, screenshots included, before reporting it.
 
 ## Review
