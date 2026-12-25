@@ -14,6 +14,7 @@ Set thresholds and limits from measured values.
 The user's shell is fish: write commands you hand to the user in fish syntax. Your own shell tool runs bash.
 Check what the target accepts before writing a command or query for it. For example, a web SQL console may run one statement at a time, and a task runner may not forward env vars.
 Before moving or renaming a file or folder, search for its old path and update what references it.
+This machine runs out of memory when sessions run heavy work at once. Run test suites, type checks and builds as `heavy <command>`, which starts each one once memory and CPU have room across all sessions.
 
 ## TypeScript
 
@@ -55,6 +56,7 @@ When the user asks for one in any wording or accepts, run both in parallel and r
 Commit, push and open pull requests only when the user asks; otherwise leave changes unstaged and uncommitted for them.
 Push only a feature branch, named explicitly (`git push -u origin <branch>`), and never force-push.
 Check whether you are in a worktree or the main checkout before editing.
+Once the pull request made from a worktree is merged, remove that worktree with `git worktree remove`.
 To test another state of the code, use a worktree or a scratch branch; `git stash` is off-limits.
 
 ## Deleting files

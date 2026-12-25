@@ -10,6 +10,9 @@ alacritty/env.toml
 !bat/
 !bat/**
 
+!bin/
+!bin/**
+
 !claude/
 !claude/CLAUDE.md
 !claude/settings.json
@@ -24,6 +27,10 @@ alacritty/env.toml
 !claude/skills/plannotator-*/**
 !claude/skills/daily-status/
 !claude/skills/daily-status/**
+
+!.claude/
+!.claude/skills/
+!.claude/skills/**
 
 !fastfetch/
 !fastfetch/**

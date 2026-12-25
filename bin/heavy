@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Admits memory-heavy commands only while this machine has memory and CPU to spare, so parallel agent sessions neither exhaust RAM nor starve each other.
+set -euo pipefail
+
+if [[ $# -eq 0 ]]; then
+  echo "usage: heavy <command> [args...]" >&2
+  exit 64
+fi
+
+if [[ -n "${HEAVY_ADMITTED:-}" ]]; then
+  exec "$@"
+fi
+
+# Measured on the heaviest project. A full suite peaks at 7.5 GB and shows its CPU load within 20 s, keeps CPU pressure
+# above 1 while it runs, and takes up to 277 s; a single-file run stays at 0. Two overlapping suites reached 54 and failed tests.
+need_kb=$(( ${HEAVY_NEED_GB:-8} * 1048576 ))
+ramp_seconds=${HEAVY_RAMP_SECONDS:-20}
+cpu_limit=${HEAVY_CPU_PRESSURE:-1}
+max_wait_seconds=${HEAVY_MAX_WAIT_SECONDS:-600}
+
+state="${XDG_RUNTIME_DIR:-/tmp}/heavy"
+mkdir -p "$state"
+
+# Free memory as the kernel sees it, lowered to what any enclosing cgroup limit still allows. Page cache counts as free.
+headroom_kb() {
+  local room cgroup limit used left file
+  room=$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo)
+  cgroup=/sys/fs/cgroup$(awk -F: '$1 == 0 {print $3}' /proc/self/cgroup)
+  while [[ $cgroup == /sys/fs/cgroup/* ]]; do
+    for file in memory.high memory.max; do
+      [[ -r $cgroup/$file ]] || continue
+      limit=$(<"$cgroup/$file")
+      [[ $limit == max ]] && continue
+      used=$(awk -v current="$(<"$cgroup/memory.current")" \
+        '$1 == "inactive_file" || $1 == "active_file" {current -= $2} END {print current}' "$cgroup/memory.stat")
+      left=$(( (limit - used) / 1024 ))
+      if (( left < room )); then room=$left; fi
+    done
+    cgroup=${cgroup%/*}
+  done
+  echo "$room"
+}
+
+cpu_busy() {
+  [[ -r /proc/pressure/cpu ]] || return 1
+  awk -v limit="$cpu_limit" '$1 == "some" {sub("avg10=", "", $2); exit !($2 > limit)}' /proc/pressure/cpu
+}
+
+exec 7>"$state/running.lock" 8>"$state/admit.lock"
+
+told=""
+queued() {
+  [[ -n $told ]] || echo "heavy: queued until memory and CPU free up" >&2
+  told=1
+}
+
+if ! flock --nonblock 8; then
+  queued
+  flock --timeout "$max_wait_seconds" 8 || true
+fi
+
+until flock --nonblock --exclusive 7 \
+  || (( SECONDS >= max_wait_seconds )) \
+  || { (( $(headroom_kb) >= need_kb )) && ! cpu_busy; }; do
+  queued
+  sleep 2
+done
+flock --shared 7
+
+HEAVY_ADMITTED=1 "$@" <&0 7>&- 8>&- &
+command_pid=$!
+
+# Keeps the admission lock through the command's ramp-up, so the next admission sees its real memory use.
+sleep "$ramp_seconds" 7>&- &
+ramp_pid=$!
+exec 8>&-
+
+trap 'kill -TERM "$command_pid" 2>/dev/null' TERM INT HUP
+status=0
+wait "$command_pid" || status=$?
+kill "$ramp_pid" 2>/dev/null || true
+exit "$status"
