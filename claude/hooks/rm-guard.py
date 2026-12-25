@@ -10,16 +10,20 @@ import subprocess
 import sys
 import tempfile
 
-SEPARATORS = {";", "&&", "||", "|", "&", "(", ")", "\n"}
+SEPARATOR_CHARS = set(";&|()\n")
 WRAPPERS = {"sudo", "env", "command", "builtin", "nice", "nohup", "time", "stdbuf", "rtk", "exec"}
 VALUE_FLAGS = {"sudo": {"-u", "-g", "-C", "-h"}, "env": {"-u", "-C"}, "nice": {"-n"}, "stdbuf": {"-i", "-o", "-e"}}
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n.*?^\s*\2\s*$", re.DOTALL | re.MULTILINE)
 DELETE_WORD = re.compile(r"(^|[\s;&|(`])(\S*/)?(rm|rmdir|unlink|shred)\s|\s-delete\b|\bgit\s+clean\b", re.MULTILINE)
+ASSIGNMENT = re.compile(r"([A-Za-z_]\w*)=(.*)", re.DOTALL)
+VARIABLE = re.compile(r"\$(?:\{(\w+)\}|(\w+))")
+PLAIN_PATH = re.compile(r"/[\w./+@%,:=-]*")
+COMPOUND = {"if", "then", "elif", "else", "for", "while", "until", "do", "case", "select", "function", "{", "!"}
 SHELLS = {"bash", "sh", "zsh", "dash", "fish"}
 DELETERS = {"rm", "rmdir", "unlink", "shred"}
 HINT = (
     "Delete only paths inside this workspace ({root}) or a temp directory, written literally "
-    "(no variables, command substitution or xargs). If this path really has to go, stop and ask the user."
+    "or through a variable this command sets once to an absolute path (no command substitution or xargs). If this path really has to go, stop and ask the user."
 )
 
 
@@ -31,16 +35,57 @@ def block(reason: str, root: str) -> None:
 def segments(command: str):
     lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|()\n")
     lexer.whitespace_split = True
-    current = []
+    before, current = ";", []
     for token in lexer:
-        if token in SEPARATORS:
+        if set(token) <= SEPARATOR_CHARS:
+            separator = token.replace("\n", "")
             if current:
-                yield current
-            current = []
+                yield before, current, separator
+                before, current = separator, []
+            else:
+                before += separator
         else:
             current.append(token)
     if current:
-        yield current
+        yield before, current, ";"
+
+
+class Variables:
+    """Holds the variables whose value is certain at the current point of the command.
+
+    One set conditionally, in a subshell or more than once stays unknown:
+    `cd x && S=/tmp/a; rm -rf $S/*` would delete `/*` when the cd fails.
+    """
+
+    def __init__(self, command: str):
+        self.command = command
+        self.certain = {}
+        self.chained = {}
+        self.usable = not re.search(r"(^|[\s;&|(])(eval|source|\.)\s", command)
+
+    def expand(self, text: str) -> str:
+        known = {**self.certain, **self.chained}
+        return VARIABLE.sub(lambda match: known.get(match[1] or match[2], match[0]), text)
+
+    def set_once(self, name: str) -> bool:
+        assigned = re.findall(rf"(?<!\w){name}(?:\[[^\]]*\])?\+?=", self.command)
+        named = re.findall(rf"(?<![\w$/.{{-]){name}(?![\w/.=+\[-])", self.command)
+        return len(assigned) == 1 and not named
+
+    def advance(self, before: str, tokens, after: str) -> None:
+        in_chain = before.startswith("&&")
+        if not in_chain:
+            self.chained = {}
+        if tokens[0] in COMPOUND or set(before) & set("()"):
+            self.usable = False
+        assignments = [ASSIGNMENT.fullmatch(token) for token in (tokens[1:] if tokens[0] == "export" else tokens)]
+        runs_here = (in_chain or not before.strip(";")) and after.startswith((";", "&&"))
+        if not (self.usable and runs_here and assignments and all(assignments)):
+            return
+        for assignment in assignments:
+            name, value = assignment[1], self.expand(assignment[2])
+            if PLAIN_PATH.fullmatch(value) and self.set_once(name):
+                (self.chained if in_chain else self.certain)[name] = value
 
 
 def strip_wrappers(tokens):
@@ -115,20 +160,22 @@ def operands(arguments):
 
 
 def check_command(command: str, cwd, root: str) -> None:
-    command = HEREDOC.sub(r"<<\1\2\1", command).replace("\\\n", " ").replace("\n", ";")
+    command = HEREDOC.sub(r"<<\1\2\1", command).replace("\\\n", " ").replace("\n", "\n;\n")
     try:
         parsed = list(segments(command))
     except ValueError:
         if DELETE_WORD.search(command):
             block("the command could not be parsed.", root)
         return
-    for raw_tokens in parsed:
+    variables = Variables(command)
+    for before, raw_tokens, after in parsed:
+        variables.advance(before, raw_tokens, after)
         tokens = strip_wrappers(raw_tokens)
         if not tokens:
             continue
         name, arguments = os.path.basename(tokens[0]), tokens[1:]
         if name in {"cd", "pushd"}:
-            target = arguments[-1] if arguments else "~"
+            target = variables.expand(arguments[-1]) if arguments else "~"
             if any(char in target for char in "$`") or target == "-":
                 cwd = None
             elif cwd is not None or os.path.isabs(os.path.expanduser(target)):
@@ -141,7 +188,7 @@ def check_command(command: str, cwd, root: str) -> None:
             block("xargs hides which paths get deleted.", root)
         elif name in DELETERS:
             for target in operands(arguments):
-                check_target(target, cwd, root)
+                check_target(variables.expand(target), cwd, root)
         elif name == "find" and ({"-delete", "-exec", "-execdir", "-ok"} & set(arguments)):
             starts = []
             for argument in arguments:
@@ -149,7 +196,7 @@ def check_command(command: str, cwd, root: str) -> None:
                     break
                 starts.append(argument)
             for target in starts or ["."]:
-                check_target(target, cwd, root)
+                check_target(variables.expand(target), cwd, root)
         elif name == "git" and "clean" in arguments and not ({"-n", "--dry-run"} & set(arguments)):
             block("`git clean` deletes untracked work such as .env files; remove specific paths with rm.", root)
 
