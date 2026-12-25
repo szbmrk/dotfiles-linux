@@ -1,4 +1,4 @@
-@~/.config/pi/AGENTS.md
+@~/.config/agents/AGENTS.md
 
 ## Response style
 

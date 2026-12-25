@@ -3,6 +3,9 @@
 
 !.gitignore
 
+!agents/
+!agents/**
+
 !alacritty/
 !alacritty/**
 alacritty/env.toml
@@ -68,6 +71,7 @@ hypr/conf/local.lua
 !nvim/**
 
 !opencode/
+!opencode/AGENTS.md
 !opencode/opencode.json
 !opencode/tui.json
 
