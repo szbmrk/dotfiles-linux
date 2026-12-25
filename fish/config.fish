@@ -32,6 +32,7 @@ set PATH $PATH /usr/lib/jvm/java-21-temurin-jdk/bin
 set PATH $PATH /usr/local/go/bin
 set PATH $PATH $JAVA_HOME
 set PATH $PATH $PNPM_HOME
+fish_add_path --path $HOME/bin
 
 alias c="clear"
 alias claer="clear"
