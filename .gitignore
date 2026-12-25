@@ -108,6 +108,9 @@ pi/extensions/pi-permission-system/logs/
 !scripts/
 !scripts/**
 
+!packages/
+!packages/**
+
 !starship/
 !starship/**
 

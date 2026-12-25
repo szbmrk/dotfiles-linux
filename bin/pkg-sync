@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Keeps dnf packages in step with the manifest in ~/.config/packages. Never removes anything unless called as `pkg-sync prune`.
+set -euo pipefail
+export LC_ALL=C
+
+dir="$(dirname "$(dirname "$(readlink -f "$0")")")/packages"
+chassis="$(hostnamectl chassis)"
+
+read_list() {
+  local file
+  for file in "$@"; do
+    [[ -f "$file" ]] && sed -e 's/#.*//' -e 's/[[:space:]]//g' -e '/^$/d' "$file"
+  done | sort -u
+}
+
+wanted() { read_list "$dir/common.txt" "$dir/$chassis.txt"; }
+installed() { rpm -qa --qf '%{NAME}\n' | sort -u; }
+missing() { comm -23 <(wanted) <(installed); }
+missing_manual() { comm -23 <(read_list "$dir/manual.txt") <(installed); }
+
+missing_coprs() {
+  comm -23 <(read_list "$dir/copr.txt") \
+    <(dnf copr list 2>/dev/null | sed -e 's/ .*//' -e 's|^[^/]*/||' | sort -u)
+}
+
+# Packages a real user asked dnf for by name, as opposed to ones the Fedora image shipped.
+hand_installed() {
+  comm -12 \
+    <(dnf history info 1..999999 2>/dev/null | awk '
+        $1 == "User" { real = $3 >= 1000 }
+        real && $1 == "Install" && $3 == "User" { print $2 }' |
+      sed -E 's/-[0-9]+:[^-]+-[^-]+\.[a-z0-9_]+$//' | sort -u) \
+    <(dnf repoquery --userinstalled --qf '%{name}\n' 2>/dev/null | sort -u)
+}
+
+extras() {
+  comm -23 <(hand_installed) <(cat <(wanted) <(read_list "$dir/manual.txt") | sort -u) |
+    grep -v '^kernel\(-\|$\)' || true
+}
+
+section() {
+  local title="$1" body
+  body="$(cat)"
+  [[ -z "$body" ]] && return 0
+  printf '\n%s\n' "$title"
+  sed 's/^/  /' <<<"$body"
+}
+
+status() {
+  missing_coprs | section "Copr repos not enabled:"
+  missing | section "In the manifest, not installed:"
+  missing_manual | section "Manual installs absent (repo setup or downloaded rpm):"
+  extras | section "Installed by hand, not in the manifest ($chassis):"
+}
+
+case "${1:-sync}" in
+  sync)
+    mapfile -t coprs < <(missing_coprs)
+    for copr in "${coprs[@]}"; do sudo dnf copr enable -y "$copr"; done
+    mapfile -t pkgs < <(missing)
+    if ((${#pkgs[@]})); then sudo dnf install --skip-unavailable "${pkgs[@]}"; fi
+    status
+    ;;
+  status) status ;;
+  prune)
+    mapfile -t pkgs < <(extras)
+    if ((${#pkgs[@]})); then sudo dnf remove "${pkgs[@]}"; else echo "Nothing to prune."; fi
+    ;;
+  *)
+    echo "usage: pkg-sync [sync|status|prune]" >&2
+    exit 2
+    ;;
+esac

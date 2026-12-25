@@ -1,0 +1,1 @@
+# Installed only where `hostnamectl chassis` reports laptop.

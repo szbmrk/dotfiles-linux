@@ -1,0 +1,10 @@
+# Known packages that pkg-sync does not install: repo setup packages and rpms downloaded by hand.
+adoptium-temurin-java-repository
+rpmfusion-free-release
+rpmfusion-nonfree-release
+terra-release
+steam-arch-transition
+cloudflared-fips
+pscale
+rustdesk
+supabase

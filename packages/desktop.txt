@@ -1,0 +1,10 @@
+# Installed only where `hostnamectl chassis` reports desktop.
+lutris
+mangohud
+obs-studio
+openrgb
+openrgb-udev-rules
+steam
+waydroid
+wine-common
+winetricks
