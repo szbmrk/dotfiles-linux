@@ -130,4 +130,14 @@ with ThreadPoolExecutor() as pool:
 for guard, command, expected, result in failures:
     print(f"{guard}: expected {expected}, got {result.returncode}: {command!r} {result.stderr.strip()[-200:]}")
 print(f"{len(CASES) - len(failures)}/{len(CASES)} passed")
-sys.exit(bool(failures))
+
+with open(os.path.join(os.path.dirname(HERE), "settings.json")) as settings:
+    groups = json.load(settings)["hooks"]["PreToolUse"]
+guards = [hook["command"] for group in groups for hook in group["hooks"] if "-guard.py" in hook["command"]]
+fail_open = [
+    command
+    for command in guards
+    if subprocess.run(command, shell=True, input="not json", capture_output=True, text=True).returncode != 2
+]
+print(f"{len(guards) - len(fail_open)}/{len(guards)} guards block when they crash")
+sys.exit(bool(failures or fail_open or len(guards) != 2))

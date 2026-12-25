@@ -13,7 +13,7 @@
     "deny": [
       "Bash(*drizzle-kit migrate*)",
       "Bash(*drizzle-kit push*)",
-      "Bash(pnpm db:migrate*)",
+      "Bash(*pnpm*db:migrate*)",
       "Edit(~/.ssh/**)",
       "Read(~/.ssh/**)",
       "mcp__claude_ai_Slack__slack_add_list_comment",
@@ -58,11 +58,11 @@
           },
           {
             "type": "command",
-            "command": "python3 ~/.claude/hooks/git-push-guard.py"
+            "command": "python3 ~/.claude/hooks/git-push-guard.py || exit 2"
           },
           {
             "type": "command",
-            "command": "python3 ~/.claude/hooks/rm-guard.py"
+            "command": "python3 ~/.claude/hooks/rm-guard.py || exit 2"
           }
         ]
       },

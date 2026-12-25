@@ -140,3 +140,7 @@ waybar/local.css
 
 !wlogout/
 !wlogout/**
+
+.env
+.env.*
+!.env.example
