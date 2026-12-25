@@ -12,7 +12,9 @@
     ],
     "deny": [
       "Bash(*drizzle-kit migrate*)",
+      "Bash(*drizzle-kit -* migrate*)",
       "Bash(*drizzle-kit push*)",
+      "Bash(*drizzle-kit -* push*)",
       "Bash(*pnpm*db:migrate*)",
       "Edit(~/.ssh/**)",
       "Read(~/.ssh/**)",
@@ -37,12 +39,16 @@
       "Read(**/*.env.*)",
       "Edit(**/*.env)",
       "Edit(**/*.env.*)",
-      "Bash(sudo *)",
-      "Bash(git clone *)",
-      "Bash(pnpm add *)",
-      "Bash(pnpm install *)",
-      "Bash(npm install *)",
-      "Bash(pnpm db:reset*)"
+      "Bash(*sudo *)",
+      "Bash(*git clone *)",
+      "Bash(*git -* clone *)",
+      "Bash(*npm add *)",
+      "Bash(*npm -* add *)",
+      "Bash(*npm install*)",
+      "Bash(*npm -* install*)",
+      "Bash(*npm i)",
+      "Bash(*npm i *)",
+      "Bash(*pnpm*db:reset*)"
     ],
     "defaultMode": "auto"
   },
