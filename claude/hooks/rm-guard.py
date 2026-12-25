@@ -5,21 +5,28 @@ import glob
 import json
 import os
 import re
-import shlex
 import subprocess
 import sys
 import tempfile
 
-SEPARATOR_CHARS = set(";&|()\n")
-WRAPPERS = {"sudo", "env", "command", "builtin", "nice", "nohup", "time", "stdbuf", "rtk", "exec"}
-VALUE_FLAGS = {"sudo": {"-u", "-g", "-C", "-h"}, "env": {"-u", "-C"}, "nice": {"-n"}, "stdbuf": {"-i", "-o", "-e"}}
-HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n.*?^\s*\2\s*$", re.DOTALL | re.MULTILINE)
+sys.dont_write_bytecode = True
+
+from shell_command import (  # noqa: E402
+    COMPOUND,
+    HEREDOC,
+    SHELLS,
+    compound_depth,
+    git_command,
+    heredoc_scripts,
+    nested_scripts,
+    segments,
+    strip_wrappers,
+)
+
 DELETE_WORD = re.compile(r"(^|[\s;&|(`])(\S*/)?(rm|rmdir|unlink|shred)\s|\s-delete\b|\bgit\s+clean\b", re.MULTILINE)
 ASSIGNMENT = re.compile(r"([A-Za-z_]\w*)=(.*)", re.DOTALL)
 VARIABLE = re.compile(r"\$(?:\{(\w+)\}|(\w+))")
 PLAIN_PATH = re.compile(r"/[\w./+@%,:=-]*")
-COMPOUND = {"if", "then", "elif", "else", "for", "while", "until", "do", "case", "select", "function", "{", "!"}
-SHELLS = {"bash", "sh", "zsh", "dash", "fish"}
 DELETERS = {"rm", "rmdir", "unlink", "shred"}
 HINT = (
     "Delete only paths inside this workspace ({root}) or a temp directory, written literally "
@@ -30,24 +37,6 @@ HINT = (
 def block(reason: str, root: str) -> None:
     print(f"Deletion blocked: {reason} {HINT.format(root=root)}", file=sys.stderr)
     sys.exit(2)
-
-
-def segments(command: str):
-    lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|()\n")
-    lexer.whitespace_split = True
-    before, current = ";", []
-    for token in lexer:
-        if set(token) <= SEPARATOR_CHARS:
-            separator = token.replace("\n", "")
-            if current:
-                yield before, current, separator
-                before, current = separator, []
-            else:
-                before += separator
-        else:
-            current.append(token)
-    if current:
-        yield before, current, ";"
 
 
 class Variables:
@@ -86,27 +75,6 @@ class Variables:
             name, value = assignment[1], self.expand(assignment[2])
             if PLAIN_PATH.fullmatch(value) and self.set_once(name):
                 (self.chained if in_chain else self.certain)[name] = value
-
-
-def strip_wrappers(tokens):
-    index = 0
-    while index < len(tokens):
-        token = tokens[index]
-        if "=" in token and not token.startswith("-") and token.split("=", 1)[0].isidentifier():
-            index += 1
-        elif token == "timeout":
-            index += 1
-            while index < len(tokens) and tokens[index].startswith("-"):
-                index += 1
-            index += 1
-        elif os.path.basename(token) in WRAPPERS:
-            name = os.path.basename(token)
-            index += 1
-            while index < len(tokens) and (tokens[index].startswith("-") or (name == "env" and "=" in tokens[index])):
-                index += 2 if tokens[index] in VALUE_FLAGS.get(name, set()) else 1
-        else:
-            break
-    return tokens[index:]
 
 
 def workspace_root(cwd: str) -> str:
@@ -159,37 +127,50 @@ def operands(arguments):
     return found
 
 
+def deletes(arguments) -> bool:
+    """Tells whether the command that find or xargs runs deletes files."""
+    names = {os.path.basename(argument) for argument in arguments}
+    return bool(names & DELETERS) or bool(names & SHELLS and DELETE_WORD.search(" ".join(arguments)))
+
+
+def find_deletes(arguments) -> bool:
+    commands = [arguments[i + 1 :] for i, a in enumerate(arguments) if a in {"-exec", "-execdir", "-ok", "-okdir"}]
+    return "-delete" in arguments or any(deletes(command) for command in commands)
+
+
 def check_command(command: str, cwd, root: str) -> None:
-    command = HEREDOC.sub(r"<<\1\2\1", command).replace("\\\n", " ").replace("\n", "\n;\n")
+    for script in heredoc_scripts(command):
+        check_command(script, cwd, root)
     try:
         parsed = list(segments(command))
     except ValueError:
         if DELETE_WORD.search(command):
             block("the command could not be parsed.", root)
         return
-    variables = Variables(command)
+    variables = Variables(HEREDOC.sub("", command))
+    depth = 0
     for before, raw_tokens, after in parsed:
         variables.advance(before, raw_tokens, after)
+        depth += compound_depth(raw_tokens)
+        for script in nested_scripts(raw_tokens):
+            check_command(script, cwd, root)
         tokens = strip_wrappers(raw_tokens)
         if not tokens:
             continue
         name, arguments = os.path.basename(tokens[0]), tokens[1:]
+        git = git_command(tokens)
         if name in {"cd", "pushd"}:
             target = variables.expand(arguments[-1]) if arguments else "~"
-            if any(char in target for char in "$`") or target == "-":
+            if depth > 0 or any(char in target for char in "$`") or target == "-":
                 cwd = None
             elif cwd is not None or os.path.isabs(os.path.expanduser(target)):
                 cwd = os.path.normpath(os.path.join(cwd or "/", os.path.expanduser(target)))
-        elif name in SHELLS and "-c" in arguments:
-            position = arguments.index("-c") + 1
-            if position < len(arguments):
-                check_command(arguments[position], cwd, root)
-        elif name == "xargs" and any(os.path.basename(t) in DELETERS for t in arguments):
+        elif name == "xargs" and deletes(arguments):
             block("xargs hides which paths get deleted.", root)
         elif name in DELETERS:
             for target in operands(arguments):
                 check_target(variables.expand(target), cwd, root)
-        elif name == "find" and ({"-delete", "-exec", "-execdir", "-ok"} & set(arguments)):
+        elif name == "find" and find_deletes(arguments):
             starts = []
             for argument in arguments:
                 if argument.startswith(("-", "(", "!")):
@@ -197,7 +178,7 @@ def check_command(command: str, cwd, root: str) -> None:
                 starts.append(argument)
             for target in starts or ["."]:
                 check_target(variables.expand(target), cwd, root)
-        elif name == "git" and "clean" in arguments and not ({"-n", "--dry-run"} & set(arguments)):
+        elif git and git[0] == "clean" and not any(re.fullmatch(r"-\w*n\w*|--dry-run", flag) for flag in git[1]):
             block("`git clean` deletes untracked work such as .env files; remove specific paths with rm.", root)
 
 

@@ -68,7 +68,6 @@ hypr/conf/local.lua
 !nvim/**
 
 !opencode/
-!opencode/AGENTS.md
 !opencode/opencode.json
 !opencode/tui.json
 

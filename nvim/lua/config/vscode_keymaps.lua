@@ -30,7 +30,7 @@ set_keymap(
 	"<leader>e",
 	"<cmd>lua require('vscode').action('workbench.action.toggleSidebarVisibility')<CR>"
 )
-set_keymap({ "n", "v" }, "<C-f>", "<cmd>lua require('vscode').action('actions.find)<CR>")
+set_keymap({ "n", "v" }, "<C-f>", "<cmd>lua require('vscode').action('actions.find')<CR>")
 set_keymap({ "n", "v" }, "<leader>fs", "<cmd>lua require('vscode').action('actions.find')<CR>")
 set_keymap({ "n", "v" }, "<C-j>", "<cmd>lua require('vscode').action('workbench.action.terminal.toggleTerminal')<CR>")
 set_keymap({ "n", "v" }, "<leader>fd", "<cmd>lua require('vscode').action('editor.action.formatDocument')<CR>")

@@ -7,16 +7,15 @@ Blocks `git stash` too, except the read-only `list` and `show`.
 import json
 import os
 import re
-import shlex
 import sys
 
+sys.dont_write_bytecode = True
+
+from shell_command import SHELLS, git_command, heredoc_scripts, nested_scripts, segments, strip_wrappers  # noqa: E402
+
 PROTECTED = {"main", "staging"}
-HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n.*?^\s*\2\s*$", re.DOTALL | re.MULTILINE)
-SEPARATOR_CHARS = set(";&|()\n")
-FORCE_LONG = ("--force", "--force-with-lease", "--force-if-includes", "--mirror", "--all")
-SHELLS = {"bash", "sh", "zsh", "dash", "fish"}
+FORCE_LONG = ("--force", "--force-with-lease", "--force-if-includes", "--mirror", "--all", "--branches")
 STASH = re.compile(r"\bgit(?:\s+-[Cc]\s+\S+|\s+--?[\w-]+)*\s+stash\b(?!\s+(?:list|show)\b)")
-SHELL_HEREDOC = re.compile(r"\b(?:bash|sh|zsh|dash|fish)\b[^\n;|]*<<")
 VALUE_OPTIONS = {"--repo", "-o", "--push-option", "--receive-pack", "--exec"}
 
 
@@ -30,35 +29,13 @@ def block_stash() -> None:
     sys.exit(2)
 
 
-def segments(command: str):
-    lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|()\n")
-    lexer.whitespace_split = True
-    current = []
-    for token in lexer:
-        if set(token) <= SEPARATOR_CHARS:
-            if current:
-                yield current
-            current = []
-        else:
-            current.append(token)
-    if current:
-        yield current
-
-
 def push_arguments(tokens):
-    index = 0
-    while index < len(tokens) and "=" in tokens[index] and not tokens[index].startswith("-"):
-        index += 1
-    if index < len(tokens) and tokens[index] == "rtk":
-        index += 1
-    if index >= len(tokens) or tokens[index] != "git":
-        return None
-    index += 1
-    while index < len(tokens) and tokens[index].startswith("-"):
-        index += 2 if tokens[index] in {"-C", "-c"} else 1
-    if index >= len(tokens) or tokens[index] != "push":
-        return None
-    return tokens[index + 1 :]
+    command = strip_wrappers(tokens)
+    if command and os.path.basename(command[0]) == "xargs":
+        names = [os.path.basename(token) for token in command]
+        command = command[names.index("git") :] if "git" in names else []
+    git = git_command(command)
+    return git[1] if git and git[0] == "push" else None
 
 
 def check(arguments) -> None:
@@ -88,6 +65,8 @@ def check(arguments) -> None:
     for refspec in positionals[1:]:
         if refspec.startswith("+"):
             block(f"`{refspec}` forces the push.")
+        if "$" in refspec or "`" in refspec:
+            block(f"`{refspec}` is not a literal branch name.")
         source, _, destination = refspec.partition(":")
         target = destination or source
         if target in {"HEAD", "@"}:
@@ -115,12 +94,9 @@ def check_stash(tokens) -> None:
                 block_stash()
 
 
-def main() -> None:
-    payload = json.load(sys.stdin)
-    command = payload.get("tool_input", {}).get("command", "")
-    if SHELL_HEREDOC.search(command) and STASH.search(command):
-        block_stash()
-    command = HEREDOC.sub(r"<<\1\2\1", command).replace("\\\n", " ").replace("\n", "\n;\n")
+def check_command(command: str) -> None:
+    for script in heredoc_scripts(command):
+        check_command(script)
     try:
         parsed = list(segments(command))
     except ValueError:
@@ -129,11 +105,18 @@ def main() -> None:
         if "push" in command:
             block("the command could not be parsed.")
         return
-    for tokens in parsed:
+    for _, tokens, _ in parsed:
         check_stash(tokens)
+        for script in nested_scripts(tokens):
+            check_command(script)
         arguments = push_arguments(tokens)
         if arguments is not None:
             check(arguments)
+
+
+def main() -> None:
+    payload = json.load(sys.stdin)
+    check_command(payload.get("tool_input", {}).get("command", ""))
 
 
 main()

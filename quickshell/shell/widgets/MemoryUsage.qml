@@ -32,7 +32,7 @@ Text {
 
     Process {
         id: btop
-        command: ["hyprctl", "dispatch", "exec", "wezterm start -- btop"]
+        command: ["hyprctl", "dispatch", "hl.dsp.exec_cmd('wezterm start -- btop')"]
     }
 
     Timer {

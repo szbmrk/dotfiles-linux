@@ -50,7 +50,7 @@ return {
 		end
 
 		vim.api.nvim_create_autocmd("FileType", {
-			pattern = parsers,
+			pattern = vim.iter(parsers):map(vim.treesitter.language.get_filetypes):flatten():totable(),
 			callback = function()
 				vim.treesitter.start()
 			end,

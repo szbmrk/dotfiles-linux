@@ -1,37 +1,37 @@
 # ===========================
 # Environment variables
 # ===========================
-set -Ux ANDROID_HOME $HOME/Android/Sdk
-set -Ux ANDROID_SDK_ROOT $HOME/Android/Sdk
-set -Ux ANI_CLI_PLAYER vlc
-set -Ux CAPACITOR_ANDROID_STUDIO_PATH /opt/android-studio/bin/studio.sh
-set -Ux fish_greeting ""
-set -Ux JAVA_HOME /usr/lib/jvm/java-21-temurin-jdk
-# set -Ux LIBGL_ALWAYS_SOFTWARE 1
-set -Ux MANGOHUD 1
-set -Ux PI_CODING_AGENT_DIR $HOME/.config/pi
-set -Ux PNPM_HOME ~/.local/share/pnpm
-# set -Ux PORTLESS_STATE_DIR /home/szobo/.portless
-set -Ux PROJECTS_DIR $HOME/Projects
-set -Ux STARSHIP_CACHE /tmp
-set -Ux STARSHIP_CONFIG $HOME/.config/starship/starship.toml
-set -Ux XDG_CONFIG_HOME $HOME/.config
+set -gx ANDROID_HOME $HOME/Android/Sdk
+set -gx ANDROID_SDK_ROOT $HOME/Android/Sdk
+set -gx ANI_CLI_PLAYER vlc
+set -gx CAPACITOR_ANDROID_STUDIO_PATH /opt/android-studio/bin/studio.sh
+set -gx fish_greeting ""
+set -gx JAVA_HOME /usr/lib/jvm/java-21-temurin-jdk
+# set -gx LIBGL_ALWAYS_SOFTWARE 1
+set -gx MANGOHUD 1
+set -gx PI_CODING_AGENT_DIR $HOME/.config/pi
+set -gx PNPM_HOME ~/.local/share/pnpm
+# set -gx PORTLESS_STATE_DIR /home/szobo/.portless
+set -gx PROJECTS_DIR $HOME/Projects
+set -gx STARSHIP_CACHE /tmp
+set -gx STARSHIP_CONFIG $HOME/.config/starship/starship.toml
+set -gx XDG_CONFIG_HOME $HOME/.config
 set -gx GHCUP_INSTALL_BASE_PREFIX $HOME
 
-set PATH $PATH /home/szobo/.cargo/bin
-set PATH $PATH /home/szobo/.dotnet/tools
-set PATH $PATH /home/szobo/.elan/bin
-set PATH $PATH /home/szobo/.fly/bin
-set PATH $PATH /home/szobo/.local/bin
-set PATH $PATH /home/szobo/Android/Sdk/platform-tools
-set PATH $PATH /home/szobo/go/bin
-set PATH $PATH /home/szobo/kotlin/kotlinc/bin
-set PATH $PATH /home/szobo/kotlin-lsp/bin
-set PATH $PATH /home/szobo/.cabal/bin
-set PATH $PATH /usr/lib/jvm/java-21-temurin-jdk/bin
-set PATH $PATH /usr/local/go/bin
-set PATH $PATH $JAVA_HOME
-set PATH $PATH $PNPM_HOME
+fish_add_path --path --append \
+    $HOME/.cargo/bin \
+    $HOME/.dotnet/tools \
+    $HOME/.elan/bin \
+    $HOME/.fly/bin \
+    $HOME/.local/bin \
+    $HOME/Android/Sdk/platform-tools \
+    $HOME/go/bin \
+    $HOME/kotlin/kotlinc/bin \
+    $HOME/kotlin-lsp/bin \
+    $HOME/.cabal/bin \
+    /usr/lib/jvm/java-21-temurin-jdk/bin \
+    /usr/local/go/bin \
+    $PNPM_HOME
 fish_add_path --path $HOME/bin
 
 alias c="clear"
@@ -190,8 +190,6 @@ fish_add_path /home/szobo/.opencode/bin
 
 fnm env --use-on-cd --shell fish | source
 
-# Pi
-fish_add_path "/home/szobo/.local/share/fnm/node-versions/v24.18.0/installation/bin"
 direnv hook fish | source
 
 # Herdr autorename
