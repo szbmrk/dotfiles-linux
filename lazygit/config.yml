@@ -1,4 +1,4 @@
 keybinding:
   universal:
-    quit: 'ctrl+q'
+    quit: ['ctrl+q', <ctrl+c>]
     return: '<esc>'
