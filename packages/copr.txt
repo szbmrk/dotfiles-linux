@@ -1,3 +1,0 @@
-lionheartp/Hyprland
-wezfurlong/wezterm-nightly
-deltacopy/darkly
